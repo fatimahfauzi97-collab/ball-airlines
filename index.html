@@ -36,6 +36,11 @@ dialog::backdrop{background:rgba(7,20,46,.7)}dialog h2{margin-bottom:10px}dialog
 @media (prefers-reduced-motion:reduce){#pstamp .stamp{animation:none}}
 #licence{background:linear-gradient(135deg,#17325c,#2a5ca8);color:#fff;text-align:center;align-items:center}
 #licence b{font-size:26px;overflow-wrap:anywhere}
+#bubble{background:var(--sky);border-radius:24px;padding:14px;text-align:center;font-size:24px}
+#bubble.mine{background:#ffe9a8}#face{font-size:60px;line-height:1.2}#speaker{font-size:15px}
+#quizbox{display:flex;flex-direction:column;gap:12px}
+#again,#nextline{font-size:21px;flex:1}
+.rec{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.rec span{flex:1 1 100%}
 .who{align-items:center;justify-content:center}.who input{flex:0 1 220px}
 #facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:34px}
 #facts div{background:var(--sky);border-radius:18px;padding:8px 4px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px}
@@ -57,10 +62,10 @@ input{font:500 18px Fredoka,system-ui,sans-serif;flex:1;min-width:0;padding:12px
 <body>
 <main>
 <h1>✈️ Ball Airlines</h1>
-<label class="row who">🧑‍✈️ Captain <input id="who" maxlength="20" autocomplete="off" placeholder="Your name"></label>
+<label class="row who">🎒 Traveller <input id="who" maxlength="20" autocomplete="off" placeholder="Your name"></label>
 <div id="stage"><canvas id="cv" role="img" aria-label="Flight view of the Earth"></canvas>
 <div id="hud"></div><div id="pilot" hidden></div></div>
-<div class="row mid"><button id="view">🗺️ World map</button><button id="snd">🔈 Sound on</button><button id="guess">🚩 Guess the flag</button></div>
+<div class="row mid"><button id="view">🗺️ World map</button><button id="snd">🔈 Sound on</button><button id="voice">🧒 Change voice</button><button id="guess">🚩 Guess the flag</button></div>
 <section class="card" id="game" hidden><h2 id="gq"></h2><div class="row" id="ga"></div><p id="gr"></p></section>
 <p id="info" style="text-align:center">Tap a country ball to fly!</p>
 <section class="card" id="pass" hidden><h2>🎫 Boarding pass</h2><div class="row mid" id="pball"></div><p id="ptext" style="text-align:center"></p><button id="off">🛫 Take off!</button></section>
@@ -68,12 +73,16 @@ input{font:500 18px Fredoka,system-ui,sans-serif;flex:1;min-width:0;padding:12px
 <p id="count" style="text-align:center"></p>
 <div id="balls"></div>
 <section class="card" id="land" hidden>
- <h2 id="name"></h2><button id="again">🔊 Hear the captain</button><p id="novoice" hidden>No sound? Turn up the volume, turn off silent mode, and open the game in Chrome or Safari.</p><div class="scene" id="scene"></div><div id="facts"></div><p class="say" id="say"></p>
+ <h2 id="name"></h2><p id="novoice" hidden>No sound? Turn up the volume, turn off silent mode, and open the game in Chrome or Safari.</p><div id="bubble"><div id="face"></div><strong id="speaker"></strong><p class="say" id="say"></p></div>
+ <div class="scene" id="scene"></div>
+ <div class="row mid"><button id="again">🔊 Again</button><button id="nextline">Next ➡️</button></div>
+ <div id="facts"></div>
  
- <h2 id="q"></h2><div class="row quiz" id="quiz"></div><p id="res"></p>
+ <div id="quizbox"><h2 id="q"></h2><div class="row quiz" id="quiz"></div><p id="res"></p></div>
 </section>
-<section class="card" id="licence" aria-label="Pilot licence"></section>
+<section class="card" id="licence" aria-label="Traveller card"></section>
 <button id="openbook"></button>
+<details class="card"><summary>🎙️ Rakam suara sendiri (untuk orang dewasa)</summary><p>Tekan Record, sebut ayat tu, kemudian tekan Stop. Rakaman disimpan dalam telefon ni sahaja.</p><div id="recs"></div><p id="recmsg"></p></details>
 <dialog id="pop"><h2 id="ptitle"></h2><div id="pstamp"></div><p id="pmsg"></p><div class="row mid"><button id="see">📘 See my passport</button><button id="close1">OK</button></div></dialog>
 <dialog id="book"><h2 id="btitle"></h2><div id="pages"></div><p id="pnum"></p><div class="row mid"><button id="prev">⬅️ Back</button><button id="next">Next ➡️</button><button id="close2">Close</button></div></dialog>
 <section class="card">
@@ -171,7 +180,7 @@ function cockpit(k,now,to){
 }
 function hud(t,zoom){$("hud").textContent=`${flight.from.n} → ${flight.to.n} · ${Math.round(flight.km*(1-t)/10)*10} km left · height ${(Math.round(zoom*110)*100).toLocaleString("en")} m · ⭐ ${got}`;
  const phase=t<.22?0:t<.55?1:t<.8?2:3;
- if(phase!==flight.phase){flight.phase=phase;pilot([`This is your captain, Captain ${me}. We are taking off to ${flight.to.n}!`,`Captain ${me}, we are above the clouds. Catch the stars!`,`${flight.to.n} is getting closer!`,`Cabin crew, prepare for landing. Hold on tight, Captain ${me}!`][phase]);ding()}}
+ if(phase!==flight.phase){flight.phase=phase;pilot([`Hello, traveller ${me}. This is your pilot. We are taking off to ${flight.to.n}!`,`${me}, we are above the clouds. Catch the stars!`,`${flight.to.n} is getting closer!`,`Cabin crew, prepare for landing. Hold on tight, ${me}!`][phase]);ding()}}
 function frame(now){
  requestAnimationFrame(frame);if(!W||document.hidden)return;
  let pos=at.ll,t=0,zoom=0,ang=0;
@@ -205,7 +214,7 @@ function frame(now){
   if(t>=1){const c=flight.to;flight=null;at=c;hum(false);ding();$("hud").textContent=`Landed in ${c.n}! ⭐ ${got}`;$("pilot").textContent=`🧑‍✈️ ${c.hi} ${me}! Welcome to ${c.n}!`;arrive(c)}
  }else{const b=still?0:Math.abs(Math.sin(now/300))*18;ballAt(at,W/2,H/2-b,96)}
 }
-function pilot(m){$("pilot").hidden=false;$("pilot").textContent="🧑‍✈️ "+m;if(flight&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m);u.lang="en-US";u.rate=.9;speechSynthesis.speak(u)}}
+function pilot(m){$("pilot").hidden=false;$("pilot").textContent="🧑‍✈️ "+m;if(flight&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m);pilotVoice(u);u.rate=.75;speechSynthesis.speak(u)}}
 
 /* cabin sounds, made in the browser */
 let ac,engineOn,soundOn=true;
@@ -213,6 +222,10 @@ function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)
 function ding(){if(!ac||!soundOn)return;[880,660].forEach((f,i)=>{const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+i*.25;o.frequency.value=f;v.gain.setValueAtTime(.15,t);v.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.5)})}
 function hum(on){if(engineOn){engineOn.stop();engineOn=null}if(!on||!ac||!soundOn)return;const n=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=n.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5}const src=ac.createBufferSource(),v=ac.createGain();src.buffer=n;src.loop=true;v.gain.value=.12;src.connect(v).connect(ac.destination);src.start();engineOn=src}
 $("snd").onclick=()=>{soundOn=!soundOn;$("snd").textContent=soundOn?"🔈 Sound on":"🔇 Sound off";hum(soundOn&&!!flight);if(!soundOn&&window.speechSynthesis)speechSynthesis.cancel()};
+$("voice").onclick=()=>{const ss=window.speechSynthesis;if(!ss)return;
+ kid=(kid+1)%KIDS.length;try{localStorage.setItem("kid",kid)}catch(e){}
+ $("voice").textContent=`🧒 Voice ${kid+1} of ${KIDS.length}`;route("playback");ss.cancel();
+ const u=new SpeechSynthesisUtterance(`Hello! I am ${me}. Let's travel!`);pilotVoice(u);ss.speak(u)};
 $("view").onclick=()=>{mapMode=!mapMode;$("view").textContent=mapMode?"🌍 Globe":"🗺️ World map"};
 cv.onpointerdown=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
  if(mapMode){if(flight)return;const top=(H-W/2)/2,hit=C.map(c=>[Math.hypot((c.ll[1]+180)/360*W-x,top+(90-c.ll[0])/180*W/2-y),c]).sort((a,b)=>a[0]-b[0])[0];if(hit[0]<24){mapMode=false;$("view").textContent="🗺️ World map";board(hit[1])}return}
@@ -229,6 +242,13 @@ let stamps=store();
 
 
 /* read aloud sentence by sentence and highlight each word */
+/* child-like styles: an English device voice pitched up. The first name found on the device wins */
+const KIDS=[[["Junior"],1.3],[["Samantha","Google US English","Microsoft Ana","Microsoft Jenny"],1.8],[["Karen","Moira","Tessa"],1.9],[["Daniel","Aaron","Google UK English Male"],2]];
+let kid=1;try{kid=+(localStorage.getItem("kid")??1)}catch(e){}
+function pilotVoice(u){u.lang="en-US";const[names,pitch]=KIDS[kid]||KIDS[1];u.pitch=pitch;
+ const all=speechSynthesis.getVoices().filter(v=>v.lang.startsWith("en"));
+ for(const n of names){const v=all.find(x=>x.name.startsWith(n));if(v){u.voice=v;u.lang=v.lang;return}}}
+if(window.speechSynthesis)speechSynthesis.getVoices();
 function route(type){try{navigator.audioSession.type=type}catch(e){}}
 route("playback");
 let turn=0,queue=[];
@@ -240,7 +260,7 @@ function speak(text,el){
  if(!ss){$("novoice").hidden=false;return}
  const start=()=>{if(id!==turn)return;let done=0;route("playback");
   queue=text.match(/[^.!?]+[.!?]*(\s+|$)/g).map(part=>{
-   const u=new SpeechSynthesisUtterance(part),from=done;done+=part.split(/\s+/).filter(Boolean).length;u.lang="en-US";u.rate=.85;
+   const u=new SpeechSynthesisUtterance(part),from=done;done+=part.split(/\s+/).filter(Boolean).length;pilotVoice(u);u.rate=.7;
    u.onboundary=e=>{if(id!==turn)return;const i=from+part.slice(0,e.charIndex).split(/\s+/).filter(Boolean).length;m.forEach((s,k)=>s.style.background=k===i?"var(--sun)":"")};
    u.onerror=e=>{if(id===turn&&e.error!=="interrupted"&&e.error!=="canceled")$("novoice").hidden=false};
    ss.speak(u);return u});
@@ -250,26 +270,43 @@ function speak(text,el){
 function scene(el,list){el.replaceChildren(...list.map(x=>{const s=document.createElement("span");s.textContent=x;return s}))}
 
 let cur,flying;
+/* after landing: a short chat with a local, one bubble per tap */
+let talk=[],step=0;
+function things(c){const p=c.things.split(", "),all=[...p.slice(0,-1),...p[p.length-1].split(" and ")];return all.length===3?all:[c.things]}
 function arrive(c){
  cur=c;$("land").hidden=false;$("name").textContent=`${c.hi}, ${me}! Welcome to ${c.n}`;
- scene($("scene"),c.e);
- const cmp=(a,b,more,less)=>c===HOME?"":a>b*1.15?` That is ${more} Malaysia.`:a<b*.85?` That is ${less} Malaysia.`:" That is about the same as Malaysia.";
  $("facts").innerHTML=`<div>${ball(c,56)}<b>${c.cap}</b>capital city</div><div><em>👨‍👩‍👧‍👦</em><b>${people(c.pop)}</b>people</div><div><em>📏</em><b>${land(c.area)}</b>square km</div>`;
- cur.talk=`Attention please. Captain ${me}, you have arrived in ${c.n}. Hi ${me} from Malaysia, welcome to ${c.n}! The capital city is ${c.cap}. About ${people(c.pop)} people live here.${cmp(c.pop,HOME.pop,"more people than","fewer people than")} The land is about ${land(c.area)} square kilometres.${cmp(c.area,HOME.area,"bigger than","smaller than")} Here you can find ${c.things}.`;
- speak(cur.talk,$("say"));
+ const L=(t,pic)=>({who:"local",t,pic}),Y=(t,rec,pic)=>({who:"me",t,rec,pic}),found=things(c);
+ talk=[L(`${c.hi}! Welcome to ${c.n}!`,"👋"),
+  Y(`Hi! I am ${me}. I come from Malaysia.`,"hello","🇲🇾"),
+  L(`Nice to meet you! Our capital city is ${c.cap}.`,"🏙️"),
+  L(`About ${people(c.pop)} people live here.`,"👨‍👩‍👧‍👦"),
+  ...(c===HOME?[]:[L(`Our land is ${c.area>HOME.area*1.15?"bigger than":c.area<HOME.area*.85?"smaller than":"about the same as"} Malaysia.`,"📏")]),
+  Y("Wow! What can I see here?","wow","🤩"),
+  ...found.map((x,i)=>L(`Here you can find ${x}.`,found.length===3?c.e[i]:c.e.join(" "))),
+  Y("Thank you! Bye bye!","bye","👋")];
+ step=0;show();
  $("q").textContent=`What can you find in ${c.n}?`;$("res").textContent="";
  const wrong=C.flatMap(x=>x.e).filter(x=>!c.e.includes(x)).sort(()=>Math.random()-.5);
  const right=c.e[Math.random()*c.e.length|0],opts=[right,...new Set(wrong)].slice(0,3).sort(()=>Math.random()-.5);
  $("quiz").replaceChildren(...opts.map(o=>{const b=document.createElement("button");b.textContent=o;b.onclick=()=>{
-  if(o===right){$("res").textContent=`🎉 Well done, Captain ${me}! You got a stamp.`;ding();award(c)}
+  if(o===right){$("res").textContent=`🎉 Well done, ${me}! You got a stamp.`;ding();award(c)}
   else $("res").textContent="Good try! Tap another one."};return b}));
 }
+function show(){
+ const x=talk[step],mine=x.who==="me",last=step===talk.length-1;
+ $("bubble").className=mine?"mine":"";$("face").innerHTML=mine?"🧒":ball(cur,72);
+ $("speaker").textContent=mine?me:`Friend from ${cur.n}`;scene($("scene"),[x.pic]);
+ $("nextline").hidden=last;$("quizbox").hidden=!last;
+ if(mine&&clips[x.rec]){turn++;window.speechSynthesis?.cancel();$("say").textContent=x.t;play(x.rec)}else speak(x.t,$("say"));
+}
+
 function board(c){
  if(flight)return;if(window.speechSynthesis)speechSynthesis.cancel();
- $("pass").hidden=false;$("ptext").textContent=`Captain ${me} · ${at.n} → ${c.n}`;$("pball").innerHTML=ball(at,56)+" ✈️ "+ball(c,56);
- $("off").onclick=()=>{$("pass").hidden=true;fly(c)};
- const m=`Captain ${me}, are you ready to fly to ${c.n}? Press take off!`;
- if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(m);u.lang="en-US";u.rate=.9;speechSynthesis.speak(u)}
+ $("pass").hidden=false;$("ptext").textContent=`Traveller ${me} · ${at.n} → ${c.n}`;$("pball").innerHTML=ball(at,56)+" ✈️ "+ball(c,56);
+ $("off").onclick=()=>{$("pass").hidden=true;fly(c);play("go")};
+ const m=`${me}, are you ready to fly to ${c.n}? Press take off!`;
+ if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(m);pilotVoice(u);u.rate=.75;speechSynthesis.speak(u)}
  $("pass").scrollIntoView({behavior:"smooth",block:"center"});
 }
 function fly(c){
@@ -289,14 +326,14 @@ $("find").oninput=list;list();
 let me="Adik";try{me=localStorage.getItem("captain")||me}catch(e){}
 $("who").value=me;
 $("who").oninput=()=>{me=$("who").value.trim()||"Adik";try{localStorage.setItem("captain",me)}catch(e){}showStamps();};
-const RANKS=[[0,"Cadet"],[1,"Junior Pilot"],[3,"Pilot"],[5,"Senior Pilot"],[10,"Captain"],[25,"Super Captain"],[50,"World Captain"]];
+const RANKS=[[0,"New Traveller"],[1,"Little Traveller"],[3,"Explorer"],[5,"Super Explorer"],[10,"Adventurer"],[25,"Globe Trotter"],[50,"World Traveller"]];
 const rank=()=>RANKS.filter(r=>stamps.length>=r[0]).pop()[1];
 let dates={};try{dates=JSON.parse(localStorage.getItem("dates"))||{}}catch(e){}
 const find=n=>C.find(c=>c.n===n);
 function stamp(n){const c=find(n),d=document.createElement("div");d.className="stamp";d.innerHTML=ball(c,44);const b=document.createElement("strong");b.textContent=c.n;const t=document.createElement("span");t.textContent=dates[n]||"✈️ visited";d.append(b,t);return d}
 function showStamps(){
  const nx=RANKS.find(r=>r[0]>stamps.length);
- $("licence").replaceChildren(...[["span","🪪 PILOT LICENCE"],["b",me],["span",`Rank: ${rank()} ${"⭐".repeat(RANKS.filter(r=>stamps.length>=r[0]).length)}`],["span",nx?`${nx[0]-stamps.length} more stamp${nx[0]-stamps.length>1?"s":""} to become ${nx[1]}`:"You reached the top rank!"]].map(([tag,x])=>{const el=document.createElement(tag);el.textContent=x;return el}));
+ $("licence").replaceChildren(...[["span","🎒 TRAVELLER CARD"],["b",me],["span",`Rank: ${rank()} ${"⭐".repeat(RANKS.filter(r=>stamps.length>=r[0]).length)}`],["span",nx?`${nx[0]-stamps.length} more stamp${nx[0]-stamps.length>1?"s":""} to become ${nx[1]}`:"You reached the top rank!"]].map(([tag,x])=>{const el=document.createElement(tag);el.textContent=x;return el}));
  $("openbook").textContent=`📘 My passport book (${stamps.length} of ${C.length} stamps)`;
 }
 let page=0;
@@ -315,14 +352,33 @@ function award(c){
  $("ptitle").textContent=`🎉 Congrats, ${me}! 🎉`;$("pstamp").replaceChildren(stamp(c.n));
  $("pmsg").textContent=(isNew?`You got a new passport stamp for ${c.n}!`:`Correct! You already have the ${c.n} stamp.`)+(up?` 🏅 You are now ${rank()}!`:"");
  if(!$("pop").open)$("pop").showModal();
- ding();if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(`Congratulations ${me}! ${$("pmsg").textContent.replace("🏅 ","")}`);u.lang="en-US";u.rate=.9;speechSynthesis.speak(u)}
+ ding();if(!play("yay")&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(`Congratulations ${me}! ${$("pmsg").textContent.replace("🏅 ","")}`);pilotVoice(u);u.rate=.75;speechSynthesis.speak(u)}
 }
 $("openbook").onclick=()=>{page=1e9;showBook()};
 $("see").onclick=()=>{$("pop").close();page=1e9;showBook()};
 $("close1").onclick=()=>$("pop").close();$("close2").onclick=()=>$("book").close();
 $("prev").onclick=()=>{page--;showBook()};$("next").onclick=()=>{page++;showBook()};
 showStamps();
-$("again").onclick=()=>speak(cur.talk,$("say"));
+const LINES={go:"Let's go!",hello:"Hi! I am ... I come from Malaysia.",wow:"Wow! What can I see here?",bye:"Thank you! Bye bye!",yay:"Yay! I got a stamp!"};
+let clips={},recorder;
+const dbp=new Promise(ok=>{try{const r=indexedDB.open("voice",1);r.onupgradeneeded=()=>r.result.createObjectStore("c");r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch(e){ok(null)}});
+dbp.then(db=>{if(!db)return;const r=db.transaction("c").objectStore("c").openCursor();r.onsuccess=()=>{const k=r.result;if(k){clips[k.key]=k.value;k.continue()}else drawRecs()}});
+function keep(k,v){v?clips[k]=v:delete clips[k];dbp.then(db=>{if(!db)return;const o=db.transaction("c","readwrite").objectStore("c");v?o.put(v,k):o.delete(k)})}
+function play(k){if(!clips[k])return false;route("playback");const a=new Audio(URL.createObjectURL(clips[k]));a.play().catch(()=>{});return true}
+async function record(k,b){
+ if(recorder){recorder.stop();return}
+ try{route("auto");const st=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];
+  recorder=new MediaRecorder(st);recorder.ondataavailable=e=>parts.push(e.data);
+  recorder.onstop=()=>{st.getTracks().forEach(t=>t.stop());keep(k,new Blob(parts,{type:recorder.mimeType}));recorder=null;route("playback");drawRecs()};
+  recorder.start();b.textContent="⏹️ Stop"}
+ catch(e){recorder=null;$("recmsg").textContent="Mic tak boleh digunakan di sini. Buka game di GitHub dalam Safari atau Chrome dan benarkan mic."}
+}
+function drawRecs(){$("recs").replaceChildren(...Object.entries(LINES).map(([k,t])=>{const d=document.createElement("div");d.className="rec";const s=document.createElement("span");s.textContent=(clips[k]?"✅ ":"")+t;
+ const btn=(x,f)=>{const b=document.createElement("button");b.textContent=x;b.onclick=()=>f(b);return b};
+ d.append(s,btn("🎙️ Record",b=>record(k,b)),...(clips[k]?[btn("▶️ Play",()=>play(k)),btn("🗑️ Padam",()=>{keep(k,null);drawRecs()})]:[]));return d}))}
+drawRecs();
+$("nextline").onclick=()=>{step++;show()};
+$("again").onclick=()=>show();
 
 size();requestAnimationFrame(frame);$("hud").textContent="You are in Malaysia. Pick a country below!";
 
