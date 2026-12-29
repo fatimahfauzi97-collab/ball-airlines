@@ -229,6 +229,8 @@ let stamps=store();
 
 
 /* read aloud sentence by sentence and highlight each word */
+function route(type){try{navigator.audioSession.type=type}catch(e){}}
+route("playback");
 let turn=0,queue=[];
 function speak(text,el){
  const id=++turn,words=text.split(/\s+/).filter(Boolean);
@@ -236,7 +238,7 @@ function speak(text,el){
  el.replaceChildren(...m.flatMap(s=>[s," "]));
  const ss=window.speechSynthesis;
  if(!ss){$("novoice").hidden=false;return}
- const start=()=>{if(id!==turn)return;let done=0;
+ const start=()=>{if(id!==turn)return;let done=0;route("playback");
   queue=text.match(/[^.!?]+[.!?]*(\s+|$)/g).map(part=>{
    const u=new SpeechSynthesisUtterance(part),from=done;done+=part.split(/\s+/).filter(Boolean).length;u.lang="en-US";u.rate=.85;
    u.onboundary=e=>{if(id!==turn)return;const i=from+part.slice(0,e.charIndex).split(/\s+/).filter(Boolean).length;m.forEach((s,k)=>s.style.background=k===i?"var(--sun)":"")};
@@ -345,7 +347,7 @@ $("form").onsubmit=e=>{e.preventDefault();const q=$("ask").value.trim();if(q)ans
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SR){for(const[id,lang]of[["mbm","ms-MY"],["men","en-US"]]){const b=$(id);b.hidden=false;b.onclick=()=>{
  if(window.speechSynthesis)speechSynthesis.cancel();
- const r=new SR();r.lang=lang;r.onresult=e=>{$("ask").value=e.results[0][0].transcript;answer($("ask").value)};
+ route("auto");const r=new SR();r.lang=lang;r.onend=()=>route("playback");r.onresult=e=>{$("ask").value=e.results[0][0].transcript;answer($("ask").value)};
  r.onerror=()=>{$("hint").textContent="The microphone is not available. Type the question instead."};r.start()}}}
 </script>
 </body>
