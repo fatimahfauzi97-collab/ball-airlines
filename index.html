@@ -41,6 +41,16 @@ dialog::backdrop{background:rgba(7,20,46,.7)}dialog h2{margin-bottom:10px}dialog
 #quizbox{display:flex;flex-direction:column;gap:12px}
 #again,#nextline{font-size:21px;flex:1}
 .rec{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.rec span{flex:1 1 100%}
+#land[open]{display:flex;flex-direction:column;gap:10px;position:fixed;inset:0;margin:0;width:100%;max-width:100%;height:100vh;height:100dvh;max-height:100dvh;border-radius:0;overflow:hidden;background:var(--sky);
+padding:calc(env(safe-area-inset-top,0px) + 10px) 14px calc(env(safe-area-inset-bottom,0px) + 12px)}
+.top{display:flex;gap:8px;align-items:center;justify-content:space-between}.top h2{margin:0;font-size:19px;min-width:0}.top button{flex:none;font-size:14px;padding:8px 10px}
+#world{flex:1;min-height:0;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(#8fd0ff 0 62%,#8fd46b 62%)}
+#world .scene{flex:1;min-height:0;font-size:min(96px,14vh);flex-wrap:wrap}
+#people{display:flex;justify-content:space-around;align-items:flex-end;padding:8px}
+#kid{font-size:min(68px,9vh);line-height:1}
+.talking{animation:bob .9s ease-in-out infinite;filter:drop-shadow(0 0 10px #fff)}
+#land #bubble,#land #quizbox{background:#fff;flex:none}#land #bubble.mine{background:#ffe9a8}#land #quizbox{border-radius:24px;padding:12px;text-align:center}
+#land .say{font-size:min(24px,3.4vh)}#land #ctrl{flex:none}
 .who{align-items:center;justify-content:center}.who input{flex:0 1 220px}
 #facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:34px}
 #facts div{background:var(--sky);border-radius:18px;padding:8px 4px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px}
@@ -72,14 +82,15 @@ input{font:500 18px Fredoka,system-ui,sans-serif;flex:1;min-width:0;padding:12px
 <input id="find" placeholder="🔍 Find a country" aria-label="Find a country" autocomplete="off">
 <p id="count" style="text-align:center"></p>
 <div id="balls"></div>
-<section class="card" id="land" hidden>
- <h2 id="name"></h2><p id="novoice" hidden>No sound? Turn up the volume, turn off silent mode, and open the game in Chrome or Safari.</p><div id="bubble"><div id="face"></div><strong id="speaker"></strong><p class="say" id="say"></p></div>
- <div class="scene" id="scene"></div>
- <div class="row mid"><button id="again">🔊 Again</button><button id="nextline">Next ➡️</button></div>
- <div id="facts"></div>
- 
- <div id="quizbox"><h2 id="q"></h2><div class="row quiz" id="quiz"></div><p id="res"></p></div>
-</section>
+<dialog id="land" aria-labelledby="name">
+ <div class="top"><h2 id="name"></h2><button id="leave">✈️ Fly again</button></div>
+ <div id="world"><div class="scene" id="scene"></div>
+  <div id="people"><div id="friend"></div><div id="kid">🧒🎒</div></div></div>
+ <div id="bubble"><strong id="speaker"></strong><p class="say" id="say"></p></div>
+ <div id="quizbox" hidden><h2 id="q"></h2><div class="row quiz" id="quiz"></div><p id="res"></p></div>
+ <p id="novoice" hidden>No sound? Turn up the volume and turn off silent mode.</p>
+ <div class="row" id="ctrl"><button id="again">🔊 Again</button><button id="nextline">Next ➡️</button></div>
+</dialog>
 <section class="card" id="licence" aria-label="Traveller card"></section>
 <button id="openbook"></button>
 <details class="card"><summary>🎙️ Rakam suara sendiri (untuk orang dewasa)</summary><p>Tekan Record, sebut ayat tu, kemudian tekan Stop. Rakaman disimpan dalam telefon ni sahaja.</p><div id="recs"></div><p id="recmsg"></p></details>
@@ -274,8 +285,7 @@ let cur,flying;
 let talk=[],step=0;
 function things(c){const p=c.things.split(", "),all=[...p.slice(0,-1),...p[p.length-1].split(" and ")];return all.length===3?all:[c.things]}
 function arrive(c){
- cur=c;$("land").hidden=false;$("name").textContent=`${c.hi}, ${me}! Welcome to ${c.n}`;
- $("facts").innerHTML=`<div>${ball(c,56)}<b>${c.cap}</b>capital city</div><div><em>👨‍👩‍👧‍👦</em><b>${people(c.pop)}</b>people</div><div><em>📏</em><b>${land(c.area)}</b>square km</div>`;
+ cur=c;if(!$("land").open)$("land").showModal();$("name").textContent=`${c.hi}, ${me}! Welcome to ${c.n}`;
  const L=(t,pic)=>({who:"local",t,pic}),Y=(t,rec,pic)=>({who:"me",t,rec,pic}),found=things(c);
  talk=[L(`${c.hi}! Welcome to ${c.n}!`,"👋"),
   Y(`Hi! I am ${me}. I come from Malaysia.`,"hello","🇲🇾"),
@@ -284,7 +294,7 @@ function arrive(c){
   ...(c===HOME?[]:[L(`Our land is ${c.area>HOME.area*1.15?"bigger than":c.area<HOME.area*.85?"smaller than":"about the same as"} Malaysia.`,"📏")]),
   Y("Wow! What can I see here?","wow","🤩"),
   ...found.map((x,i)=>L(`Here you can find ${x}.`,found.length===3?c.e[i]:c.e.join(" "))),
-  Y("Thank you! Bye bye!","bye","👋")];
+  Y("Thank you! Bye bye!","bye","👋"),{who:"quiz"}];
  step=0;show();
  $("q").textContent=`What can you find in ${c.n}?`;$("res").textContent="";
  const wrong=C.flatMap(x=>x.e).filter(x=>!c.e.includes(x)).sort(()=>Math.random()-.5);
@@ -294,10 +304,11 @@ function arrive(c){
   else $("res").textContent="Good try! Tap another one."};return b}));
 }
 function show(){
- const x=talk[step],mine=x.who==="me",last=step===talk.length-1;
- $("bubble").className=mine?"mine":"";$("face").innerHTML=mine?"🧒":ball(cur,72);
- $("speaker").textContent=mine?me:`Friend from ${cur.n}`;scene($("scene"),[x.pic]);
- $("nextline").hidden=last;$("quizbox").hidden=!last;
+ const x=talk[step],quiz=x.who==="quiz",mine=x.who==="me";
+ $("bubble").hidden=$("ctrl").hidden=quiz;$("quizbox").hidden=!quiz;
+ $("friend").innerHTML=ball(cur,96);$("friend").className=mine?"":"talking";$("kid").className=mine?"talking":"";
+ if(quiz){turn++;window.speechSynthesis?.cancel();scene($("scene"),["🎮"]);return}
+ $("bubble").className=mine?"mine":"";$("speaker").textContent=mine?me:`Friend from ${cur.n}`;scene($("scene"),[x.pic]);
  if(mine&&clips[x.rec]){turn++;window.speechSynthesis?.cancel();$("say").textContent=x.t;play(x.rec)}else speak(x.t,$("say"));
 }
 
@@ -310,7 +321,7 @@ function board(c){
  $("pass").scrollIntoView({behavior:"smooth",block:"center"});
 }
 function fly(c){
- if(window.speechSynthesis)speechSynthesis.cancel();$("land").hidden=true;
+ if(window.speechSynthesis)speechSynthesis.cancel();$("land").close();
  if(flight){at=flight.from;flight=null}
  if(c===at){hum(false);$("pass").hidden=true;$("info").textContent=`You are in ${c.n}. Pick another country to fly!`;arrive(c);return}
  audio();
@@ -377,6 +388,8 @@ function drawRecs(){$("recs").replaceChildren(...Object.entries(LINES).map(([k,t
  const btn=(x,f)=>{const b=document.createElement("button");b.textContent=x;b.onclick=()=>f(b);return b};
  d.append(s,btn("🎙️ Record",b=>record(k,b)),...(clips[k]?[btn("▶️ Play",()=>play(k)),btn("🗑️ Padam",()=>{keep(k,null);drawRecs()})]:[]));return d}))}
 drawRecs();
+$("leave").onclick=()=>$("land").close();
+$("land").onclose=()=>{turn++;window.speechSynthesis?.cancel()};
 $("nextline").onclick=()=>{step++;show()};
 $("again").onclick=()=>show();
 
