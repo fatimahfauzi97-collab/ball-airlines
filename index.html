@@ -68,8 +68,8 @@ input{font:500 18px Fredoka,system-ui,sans-serif;flex:1;min-width:0;padding:12px
 <p id="count" style="text-align:center"></p>
 <div id="balls"></div>
 <section class="card" id="land" hidden>
- <h2 id="name"></h2><div class="scene" id="scene"></div><div id="facts"></div><p class="say" id="say"></p>
- <div class="row"><button id="again">🔊 Listen</button></div>
+ <h2 id="name"></h2><button id="again">🔊 Hear the captain</button><p id="novoice" hidden>No sound? Turn up the volume, turn off silent mode, and open the game in Chrome or Safari.</p><div class="scene" id="scene"></div><div id="facts"></div><p class="say" id="say"></p>
+ 
  <h2 id="q"></h2><div class="row quiz" id="quiz"></div><p id="res"></p>
 </section>
 <section class="card" id="licence" aria-label="Pilot licence"></section>
@@ -228,15 +228,22 @@ function store(v){try{if(v)localStorage.setItem("stamps",JSON.stringify(v));retu
 let stamps=store();
 
 
-/* read aloud and highlight each word */
-let turn=0;
+/* read aloud sentence by sentence and highlight each word */
+let turn=0,queue=[];
 function speak(text,el){
- const id=++turn,words=text.split(/\s+/);el.textContent="";
- const m=words.map(w=>{const s=document.createElement("span");s.textContent=w;el.append(s," ");return s});
- if(!window.speechSynthesis)return;speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=.85;
- u.onboundary=e=>{if(id!==turn)return;const i=text.slice(0,e.charIndex).split(/\s+/).filter(Boolean).length;m.forEach((s,k)=>{s.innerHTML="";const t=document.createElement(k===i?"mark":"span");t.textContent=words[k];s.append(t)})};
- speechSynthesis.speak(u);
+ const id=++turn,words=text.split(/\s+/).filter(Boolean);
+ const m=words.map(w=>{const s=document.createElement("span");s.textContent=w;return s});
+ el.replaceChildren(...m.flatMap(s=>[s," "]));
+ const ss=window.speechSynthesis;
+ if(!ss){$("novoice").hidden=false;return}
+ const start=()=>{if(id!==turn)return;let done=0;
+  queue=text.match(/[^.!?]+[.!?]*(\s+|$)/g).map(part=>{
+   const u=new SpeechSynthesisUtterance(part),from=done;done+=part.split(/\s+/).filter(Boolean).length;u.lang="en-US";u.rate=.85;
+   u.onboundary=e=>{if(id!==turn)return;const i=from+part.slice(0,e.charIndex).split(/\s+/).filter(Boolean).length;m.forEach((s,k)=>s.style.background=k===i?"var(--sun)":"")};
+   u.onerror=e=>{if(id===turn&&e.error!=="interrupted"&&e.error!=="canceled")$("novoice").hidden=false};
+   ss.speak(u);return u});
+  ss.resume()};
+ if(ss.speaking||ss.pending){ss.cancel();setTimeout(start,250)}else start();
 }
 function scene(el,list){el.replaceChildren(...list.map(x=>{const s=document.createElement("span");s.textContent=x;return s}))}
 
